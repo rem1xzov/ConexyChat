@@ -1,6 +1,9 @@
 # ConexyChat
 
 Аналог [bitchat](https://github.com/permissionlesstech/bitchat) для веба: чат без аккаунтов и без телефонных номеров.
+
+Репозиторий: https://github.com/rem1xzov/ConexyChat
+
 Локальный канал `mesh` и каналы по геохешу (geohash), личные сообщения по peerId, история каналов в памяти.
 
 Оригинальный bitchat — нативный Swift-клиент (iOS/macOS) с BLE-mesh и Nostr. ConexyChat повторяет его
