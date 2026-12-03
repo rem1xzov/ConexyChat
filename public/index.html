@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0f1113">
+<title>ConexyChat</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ============ ЭКРАН ВХОДА ============ -->
+<section id="login-screen" class="login" aria-labelledby="login-title">
+  <div class="login__card">
+    <header class="login__head">
+      <div class="brand">
+        <span class="brand__mark" aria-hidden="true"></span>
+        <span class="brand__name">ConexyChat</span>
+      </div>
+      <h1 id="login-title" class="login__title">Чат без серверов посередине</h1>
+      <p class="login__sub">Локальный mesh-канал и каналы по геохешу. Выберите, где говорить.</p>
+    </header>
+
+    <form id="login-form" class="login__form" novalidate>
+      <div class="field">
+        <label class="field__label" for="nickname">Ник</label>
+        <input id="nickname" class="input" type="text" name="nickname"
+               maxlength="24" autocomplete="nickname" spellcheck="false"
+               placeholder="например, kravtsov" aria-describedby="nickname-hint">
+        <div class="field__row">
+          <span id="nickname-hint" class="hint">1–24 символа</span>
+          <span id="nickname-count" class="hint hint--mono">0/24</span>
+        </div>
+      </div>
+
+      <fieldset class="field field--group">
+        <legend class="field__label">Канал</legend>
+
+        <div class="channel-pick">
+          <button type="button" id="pick-mesh" class="pick" aria-pressed="true">
+            <span class="pick__title">mesh</span>
+            <span class="pick__desc">локальная сеть, все рядом</span>
+          </button>
+          <button type="button" id="pick-geo" class="pick" aria-pressed="false">
+            <span class="pick__title">geohash</span>
+            <span class="pick__desc">канал по координатам</span>
+          </button>
+        </div>
+
+        <div id="geo-panel" class="geo" hidden>
+          <div class="geo__row">
+            <input id="geohash" class="input input--mono" type="text" name="geohash"
+                   maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false"
+                   placeholder="u4pruyd" aria-label="Геохеш канала">
+            <button type="button" id="geo-locate" class="btn btn--ghost">Определить моё местоположение</button>
+          </div>
+
+          <div class="geo__row geo__row--precision">
+            <label class="field__label field__label--inline" for="precision">Точность</label>
+            <select id="precision" class="select" aria-describedby="precision-hint">
+              <option value="2">2 — region</option>
+              <option value="4">4 — province</option>
+              <option value="5">5 — city</option>
+              <option value="6" selected>6 — neighborhood</option>
+              <option value="7">7 — block</option>
+              <option value="8">8 — building</option>
+            </select>
+            <span id="precision-hint" class="hint">6 — район, ~1.2 км</span>
+          </div>
+
+          <p id="geo-status" class="hint hint--status" role="status" aria-live="polite"></p>
+        </div>
+      </fieldset>
+
+      <p id="login-error" class="error" role="alert" hidden></p>
+
+      <button type="submit" id="login-submit" class="btn btn--primary btn--block">Войти в чат</button>
+    </form>
+
+    <footer class="login__foot">
+      <span class="hint">Ник и канал сохраняются в этом браузере.</span>
+    </footer>
+  </div>
+</section>
+
+<!-- ============ ОСНОВНОЙ ЭКРАН ============ -->
+<section id="app-screen" class="app" hidden>
+  <header class="topbar">
+    <button type="button" id="sidebar-toggle" class="icon-btn topbar__menu" aria-label="Открыть список каналов" aria-expanded="false" aria-controls="sidebar">
+      <span class="icon-btn__bars" aria-hidden="true"></span>
+    </button>
+
+    <div class="topbar__title">
+      <h2 id="room-title" class="topbar__room">mesh</h2>
+      <p id="room-sub" class="topbar__sub">локальный канал</p>
+    </div>
+
+    <div class="topbar__right">
+      <span id="conn-status" class="conn conn--offline" role="status" aria-live="polite">
+        <span class="conn__dot" aria-hidden="true"></span>
+        <span id="conn-text" class="conn__text">offline</span>
+      </span>
+      <button type="button" id="leave-btn" class="btn btn--ghost btn--sm">Выйти</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside id="sidebar" class="sidebar" aria-label="Каналы и участники">
+      <div class="sidebar__section">
+        <div class="sidebar__head">
+          <h3 class="sidebar__title">Каналы</h3>
+          <button type="button" id="add-channel-btn" class="icon-btn icon-btn--plus" aria-label="Добавить канал по геохешу" title="Добавить канал по геохешу">+</button>
+        </div>
+        <ul id="channel-list" class="list list--channels"></ul>
+
+        <form id="add-channel-form" class="add-channel" hidden>
+          <input id="add-channel-input" class="input input--mono input--sm" type="text" maxlength="12"
+                 autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="geohash" aria-label="Геохеш нового канала">
+          <button type="submit" class="btn btn--primary btn--sm">OK</button>
+        </form>
+      </div>
+
+      <div class="sidebar__section sidebar__section--grow">
+        <div class="sidebar__head">
+          <h3 class="sidebar__title">Онлайн</h3>
+          <span id="peer-count" class="badge">0</span>
+        </div>
+        <ul id="peer-list" class="list list--peers"></ul>
+        <p id="peer-empty" class="empty">Пока никого. Позовите кого-нибудь в этот канал.</p>
+      </div>
+
+      <div class="sidebar__foot">
+        <span class="hint">Вы:</span>
+        <span id="self-nick" class="self-nick">—</span>
+      </div>
+    </aside>
+
+    <div id="sidebar-scrim" class="scrim" hidden></div>
+
+    <main class="main">
+      <div id="dm-banner" class="dm-banner" hidden>
+        <span id="dm-banner-text" class="dm-banner__text"></span>
+        <button type="button" id="dm-close" class="btn btn--ghost btn--sm">Вернуться в канал</button>
+      </div>
+
+      <div id="messages" class="messages" role="log" aria-live="polite" aria-relevant="additions">
+        <p id="messages-empty" class="empty empty--center">Сообщений пока нет.</p>
+      </div>
+
+      <form id="composer" class="composer" autocomplete="off">
+        <input id="composer-input" class="composer__input" type="text" maxlength="2000"
+               placeholder="Сообщение…" aria-label="Текст сообщения" enterkeyhint="send">
+        <button type="submit" id="composer-send" class="btn btn--primary composer__send">Отправить</button>
+      </form>
+      <p id="typing-line" class="typing" aria-live="polite"></p>
+    </main>
+  </div>
+</section>
+
+<div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

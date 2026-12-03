@@ -1,0 +1,18 @@
+{
+  "name": "conexychat",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ConexyChat — минималистичный чат в стиле bitchat: локальный mesh-канал и геохеш-каналы, WebSocket + статика",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test \"tests/*.test.js\""
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
