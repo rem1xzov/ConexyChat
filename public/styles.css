@@ -20,6 +20,13 @@
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+  /* отступы под «вырезы» и домашний индикатор (iOS/Android) */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  /* минимальный размер тач-таргета */
+  --tap: 44px;
 }
 
 * { box-sizing: border-box; }
@@ -29,12 +36,18 @@ html, body {
   margin: 0;
 }
 
+/* 100dvh — высота без прыжков при появлении адресной строки на мобильных */
+@supports (height: 100dvh) {
+  html, body { height: 100dvh; }
+}
+
 body {
   background: var(--bg);
   color: var(--text);
   font: 15px/1.45 var(--font);
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
+  overscroll-behavior: none;
 }
 
 [hidden] { display: none !important; }
@@ -190,24 +203,40 @@ button, input, select { font: inherit; color: inherit; }
 /* ---------- экран входа ---------- */
 
 .login {
-  height: 100%;
+  /* min-height, а не height: карточка выше экрана растягивает секцию,
+     а не обрезается (иначе на телефоне пропадает правая часть формы) */
+  min-height: 100%;
   display: grid;
-  place-items: center;
-  padding: 24px 16px;
+  /* minmax(0, 1fr): колонка не растягивается под содержимое карточки */
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  padding: calc(24px + var(--safe-top)) calc(16px + var(--safe-right))
+           calc(24px + var(--safe-bottom)) calc(16px + var(--safe-left));
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   background:
     radial-gradient(1100px 520px at 50% -10%, #171c20 0%, transparent 70%),
     var(--bg);
 }
 
+/* карточка по центру по горизонтали; auto-отступы сверху/снизу центрируют
+   её по вертикали, но при переполнении не обрезают верх */
+.login > .login__card { margin: auto 0; }
+
 .login__card {
+  /* width: 100% + padding без border-box вылезал за экран на телефоне */
+  box-sizing: border-box;
   width: 100%;
   max-width: 460px;
+  min-width: 0;
   padding: 26px;
   background: var(--bg-2);
   border: 1px solid var(--line);
   border-radius: 14px;
   box-shadow: var(--shadow);
+  /* страховка от распирания: длинные строки переносятся, а не расширяют карточку */
+  overflow-wrap: anywhere;
 }
 
 .login__head { margin-bottom: 22px; }
@@ -323,11 +352,15 @@ button, input, select { font: inherit; color: inherit; }
   flex-direction: column;
 }
 
+@supports (height: 100dvh) {
+  .app { height: 100dvh; }
+}
+
 .topbar {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 14px;
+  padding: calc(10px + var(--safe-top)) calc(14px + var(--safe-right)) 10px calc(14px + var(--safe-left));
   background: var(--bg-2);
   border-bottom: 1px solid var(--line);
   flex: 0 0 auto;
@@ -399,6 +432,7 @@ button, input, select { font: inherit; color: inherit; }
   min-height: 0;
   background: var(--bg-2);
   border-right: 1px solid var(--line);
+  padding-bottom: var(--safe-bottom);
 }
 
 .sidebar__section {
@@ -555,6 +589,8 @@ button, input, select { font: inherit; color: inherit; }
   flex-direction: column;
   gap: 2px;
   scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .msg {
@@ -591,6 +627,8 @@ button, input, select { font: inherit; color: inherit; }
   color: #d7dce1;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  word-break: break-word;
+  min-width: 0;
 }
 .msg--self .msg__nick { color: var(--accent-strong); }
 .msg--dm .msg__nick { color: #8fb8d8; }
@@ -605,7 +643,7 @@ button, input, select { font: inherit; color: inherit; }
 .composer {
   display: flex;
   gap: 8px;
-  padding: 10px 14px;
+  padding: 10px calc(14px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(14px + var(--safe-left));
   border-top: 1px solid var(--line);
   background: var(--bg-2);
   flex: 0 0 auto;
@@ -618,6 +656,8 @@ button, input, select { font: inherit; color: inherit; }
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   color: var(--text);
+  /* 16px — иначе iOS зумит страницу при фокусе */
+  font-size: 16px;
 }
 .composer__input::placeholder { color: var(--text-3); }
 .composer__input:focus { outline: none; border-color: var(--accent); background: var(--bg-4); }
@@ -625,18 +665,22 @@ button, input, select { font: inherit; color: inherit; }
 
 .typing {
   min-height: 18px;
-  padding: 0 16px 8px;
+  padding: 0 calc(16px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(16px + var(--safe-left));
   font-size: 12px;
   color: var(--text-3);
   background: var(--bg-2);
 }
 
+/* клавиатура открыта (класс ставит app.js по visualViewport) — safe-area уже не нужен */
+body.is-keyboard .composer { padding-bottom: 10px; }
+body.is-keyboard .typing { padding-bottom: 8px; }
+
 /* ---------- тосты ---------- */
 
 .toasts {
   position: fixed;
-  right: 16px;
-  bottom: 16px;
+  right: calc(16px + var(--safe-right));
+  bottom: calc(16px + var(--safe-bottom));
   z-index: 50;
   display: flex;
   flex-direction: column;
@@ -669,7 +713,10 @@ button, input, select { font: inherit; color: inherit; }
 
 @media (max-width: 760px) {
   .topbar__menu { display: inline-flex; }
-  .topbar { padding: 8px 10px; gap: 8px; }
+  .topbar {
+    padding: calc(8px + var(--safe-top)) calc(10px + var(--safe-right)) 8px calc(10px + var(--safe-left));
+    gap: 8px;
+  }
   .topbar__right { gap: 8px; }
 
   .sidebar {
@@ -683,23 +730,45 @@ button, input, select { font: inherit; color: inherit; }
     transform: translateX(-102%);
     transition: transform .18s ease;
     box-shadow: var(--shadow);
+    padding-top: var(--safe-top);
+    padding-left: var(--safe-left);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .sidebar.is-open { transform: none; }
 
   .messages { padding: 12px 10px 6px; }
-  .composer { padding: 8px 10px; }
-  .composer__send { padding: 10px 12px; }
-  .typing { padding: 0 12px 6px; }
+  .composer {
+    padding: 8px calc(10px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(10px + var(--safe-left));
+  }
+  .composer__send { padding: 10px 12px; min-height: var(--tap); }
+  .typing { padding: 0 calc(12px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(12px + var(--safe-left)); }
   .login__card { padding: 20px; }
   .channel-pick { grid-template-columns: 1fr; }
   .geo__row { flex-wrap: wrap; }
   .geo__row .btn { width: 100%; }
+
+  /* тач-таргеты не меньше 44px */
+  .icon-btn { width: var(--tap); height: var(--tap); }
+  .icon-btn--plus { width: 36px; height: 36px; }
+  .btn { min-height: var(--tap); }
+  .btn--sm { min-height: 36px; }
+  .item { min-height: var(--tap); padding: 10px 9px; }
+  .item__remove { width: 32px; height: 32px; font-size: 18px; }
+  .pick { min-height: var(--tap); }
+  .select { min-height: var(--tap); }
+  .input { min-height: var(--tap); font-size: 16px; }
+  .input--sm { min-height: 38px; font-size: 16px; }
+  .composer__input { min-height: var(--tap); }
+  .dm-banner { padding: 8px calc(10px + var(--safe-right)) 8px calc(10px + var(--safe-left)); }
+  .dm-banner__text { white-space: normal; }
 }
 
 @media (max-width: 420px) {
   .topbar__sub { display: none; }
   .conn__text { display: none; }
   .conn { padding: 6px; }
+  .msg__text { font-size: 15px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,2 +1,12 @@
 node_modules/
 *.log
+
+# Android / Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.iml
+.idea/
+
+# Собранный APK лежит в releases/ и коммитится намеренно

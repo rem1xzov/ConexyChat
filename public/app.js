@@ -623,11 +623,23 @@
   }
 
   function handleDm(msg) {
-    var peerId = msg.self ? (state.peerId || 'self') : String(msg.from == null ? '' : msg.from);
-    var nickname = msg.self
-      ? state.nickname
-      : (normalizeNickname(msg.fromNickname) || 'аноним');
+    // Эхо своего DM сервер присылает как {type:'dm', to, text, ts, self:true}:
+    // собеседник лежит в msg.to, а не в state.peerId (это наш собственный id).
+    var peerId = msg.self
+      ? String(msg.to == null ? '' : msg.to).trim()
+      : String(msg.from == null ? '' : msg.from).trim();
     if (!peerId) return;
+
+    // Для своего сообщения ник собеседника берём из открытого диалога:
+    // в presence его может ещё не быть.
+    var nickname = msg.self
+      ? (state.dm && state.dm.peerId === peerId ? state.dm.nickname : '')
+      : (normalizeNickname(msg.fromNickname) || 'аноним');
+    if (msg.self && !nickname) {
+      var known = state.dmThreads[peerId];
+      var online = state.peers.filter(function (p) { return p.peerId === peerId; })[0];
+      nickname = (known && known.nickname) || (online && online.nickname) || 'аноним';
+    }
 
     var thread = state.dmThreads[peerId];
     if (!thread) {
@@ -652,6 +664,7 @@
 
     if (state.dm && state.dm.peerId === peerId) {
       state.dm = thread;
+      renderRoomHeader(); // ник треда мог уточниться из presence
       renderMessages();
     } else if (!msg.self) {
       state.unread[peerId] = (state.unread[peerId] || 0) + 1;
@@ -1105,6 +1118,45 @@
     });
   }
 
+  /* ==================== PWA: service worker и клавиатура ==================== */
+
+  function registerServiceWorker() {
+    // SW нужен только на http(s): на file:// регистрация бессмысленна и падает.
+    if (!('serviceWorker' in navigator)) return;
+    if (window.location.protocol === 'file:') return;
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {
+        /* офлайн-режим просто не включится — на чат это не влияет */
+      });
+    });
+  }
+
+  /**
+   * Мобильные браузеры не уменьшают layout viewport под экранную клавиатуру,
+   * поэтому композер может оказаться под ней. По visualViewport держим
+   * .app в пределах видимой области и помечаем body.is-keyboard.
+   */
+  function bindKeyboardViewport() {
+    var vv = window.visualViewport;
+    if (!vv) return;
+    var apply = function () {
+      var keyboard = window.innerHeight - vv.height > 120;
+      document.body.classList.toggle('is-keyboard', keyboard);
+      var app = el.appScreen;
+      if (!app) return;
+      if (keyboard) {
+        app.style.height = Math.round(vv.height) + 'px';
+        app.style.transform = 'translateY(' + Math.round(vv.offsetTop) + 'px)';
+      } else {
+        app.style.height = '';
+        app.style.transform = '';
+      }
+    };
+    vv.addEventListener('resize', apply);
+    vv.addEventListener('scroll', apply);
+    apply();
+  }
+
   /* ==================== старт ==================== */
 
   function init() {
@@ -1124,6 +1176,8 @@
     }
 
     setConnection('offline');
+    bindKeyboardViewport();
+    registerServiceWorker();
     el.nickname.focus();
   }
 

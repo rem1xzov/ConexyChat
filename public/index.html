@@ -5,7 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f1113">
+<meta name="description" content="ConexyChat — mesh-чат: локальный канал и каналы по геохешу, личные сообщения.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ConexyChat">
+<meta name="format-detection" content="telephone=no">
 <title>ConexyChat</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -150,7 +159,8 @@
 
       <form id="composer" class="composer" autocomplete="off">
         <input id="composer-input" class="composer__input" type="text" maxlength="2000"
-               placeholder="Сообщение…" aria-label="Текст сообщения" enterkeyhint="send">
+               placeholder="Сообщение…" aria-label="Текст сообщения" enterkeyhint="send"
+               autocomplete="off" autocapitalize="sentences" spellcheck="true">
         <button type="submit" id="composer-send" class="btn btn--primary composer__send">Отправить</button>
       </form>
       <p id="typing-line" class="typing" aria-live="polite"></p>

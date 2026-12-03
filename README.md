@@ -38,6 +38,8 @@ presence, `bad_request`, rate limit, HTTP-статика и path traversal.
 | `public/index.html` | экран входа и основной экран |
 | `public/app.js` | клиент: WebSocket, каналы, DM, presence, авто-reconnect |
 | `public/styles.css` | тёмная тема, адаптив |
+| `public/manifest.webmanifest`, `public/sw.js` | PWA: установка на телефон, офлайн-оболочка |
+| `android/` | нативное Android-приложение (WebView-обёртка), сборка APK |
 | `tests/` | тесты на `node:test` |
 
 ## Протокол (WebSocket `/ws`, JSON)
@@ -67,6 +69,21 @@ presence, `bad_request`, rate limit, HTTP-статика и path traversal.
 | 6 | квартал | ~1.2 км |
 | 7 | улица | ~150 м |
 | 8 | дом | ~38 м |
+
+## Мобильное приложение (Android)
+
+Готовый APK: [`releases/ConexyChat-1.0.0-debug.apk`](releases/ConexyChat-1.0.0-debug.apk) (debug-подпись, ~3 МБ).
+
+Приложение — WebView-обёртка над этим же веб-клиентом: тот же UI, адаптированный под телефон
+(safe-area, тач-таргеты 44 px, drawer, клавиатура через `visualViewport`).
+
+```bash
+cd android
+./gradlew assembleDebug        # → app/build/outputs/apk/debug/app-debug.apk
+```
+
+Адрес сервера задаётся на экране «Нет связи с сервером» и сохраняется; по умолчанию `http://10.0.2.2:8080/`
+(localhost хост-машины из эмулятора). Подробности — в [`android/README.md`](android/README.md).
 
 ## Ограничения
 

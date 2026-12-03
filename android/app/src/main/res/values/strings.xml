@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ConexyChat</string>
+    <string name="server_url">http://10.0.2.2:8080/</string>
+    <string name="server_url_hint">Адрес сервера ConexyChat</string>
+    <string name="connect">Подключиться</string>
+    <string name="reload">Обновить</string>
+    <string name="offline_title">Нет связи с сервером</string>
+    <string name="offline_text">Проверьте адрес сервера и сеть. По умолчанию используется 10.0.2.2:8080 (эмулятор).</string>
+    <string name="retry">Повторить</string>
+    <string name="settings">Сервер</string>
+</resources>
