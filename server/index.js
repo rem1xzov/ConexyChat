@@ -6,10 +6,16 @@
  * Что делает:
  *  - HTTP: раздаёт статику из ../public (index.html, app.js, styles.css) с MIME
  *    и защитой от path traversal;
+ *  - HTTP: служебные endpoint'ы /healthz и /api/info — проверка доступности узла
+ *    (имя, версия, число онлайн-пиров, список активных каналов);
  *  - WebSocket на том же порту по пути /ws: каналы ('mesh' или geohash),
  *    публичные сообщения, личные сообщения (DM) по peerId, typing, presence;
  *  - лимиты: 2000 байт на кадр, 10 сообщений / 5 секунд на соединение;
  *  - история каналов в памяти: последние 200 сообщений, при join отдаём 50.
+ *
+ * Узел слушает 0.0.0.0 (все интерфейсы), поэтому к нему можно подключиться
+ * с другого устройства в той же сети: http://<LAN-IP>:8080. Переопределяется
+ * переменными окружения PORT и HOST.
  *
  * Протокол (JSON, клиент → сервер):
  *   {type:'join', nickname, channel}   → {type:'welcome', peerId, nickname, channel, history[]}
@@ -22,13 +28,14 @@
  * Коды ошибок: bad_request | rate_limited | peer_offline.
  * Для join в reason лежит точная причина: invalid_nickname | invalid_channel.
  *
- * Экспорт: createServer({ port, host, publicDir }) -> Promise<{ server, wss, port, url, close }>
+ * Экспорт: createServer({ port, host, publicDir }) -> Promise<{ server, wss, port, url, lanUrls, close }>
  */
 
 import http from 'node:http';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
+import os from 'node:os';
 import { randomUUID, randomBytes } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
@@ -40,6 +47,9 @@ import { encodeGeohash, decodeGeohash, isValidGeohash, PRECISION_LABELS } from '
 
 const SERVER_DIR = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PUBLIC_DIR = path.resolve(SERVER_DIR, '..', 'public');
+
+const SERVER_NAME = 'ConexyChat';
+const SERVER_VERSION = '0.1.0';
 
 const WS_PATH = '/ws';
 const DEFAULT_PORT = 8080;
@@ -243,6 +253,25 @@ async function serveStatic(req, res, publicDir) {
 // ---------------------------------------------------------------------------
 // Сервер
 // ---------------------------------------------------------------------------
+
+/**
+ * IPv4-адреса этой машины в локальной сети (для подсказки «открой с телефона»).
+ * @param {number} port
+ * @returns {string[]} например ['http://192.168.1.42:8080']
+ */
+function lanAddresses(port) {
+  const urls = [];
+  const interfaces = os.networkInterfaces();
+  for (const name of Object.keys(interfaces)) {
+    for (const info of interfaces[name] || []) {
+      if (!info || info.internal) continue;
+      const family = typeof info.family === 'string' ? info.family : '';
+      if (family !== 'IPv4') continue;
+      urls.push(`http://${info.address}:${port}`);
+    }
+  }
+  return urls;
+}
 
 /**
  * Поднимает HTTP + WebSocket сервер.
@@ -504,6 +533,15 @@ export async function createServer(options = {}) {
     if (peer.channel) broadcastPresence(peer.channel);
   }
 
+  /** Каналы, в которых сейчас есть хотя бы один участник (отсортированы). */
+  function activeChannels() {
+    const set = new Set();
+    for (const peer of peers.values()) {
+      if (peer.channel) set.add(peer.channel);
+    }
+    return [...set].sort();
+  }
+
   // --- HTTP ----------------------------------------------------------------
 
   const server = http.createServer((req, res) => {
@@ -512,6 +550,22 @@ export async function createServer(options = {}) {
 
     if (pathname === '/healthz') {
       sendJson(res, 200, { ok: true, peers: peers.size, channels: history.size });
+      return;
+    }
+
+    // Проверка доступности узла: клиент может убедиться, что это ConexyChat,
+    // и узнать, сколько пиров онлайн и какие каналы сейчас живые.
+    if (pathname === '/api/info') {
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        sendText(res, 405, 'Method Not Allowed', { Allow: 'GET, HEAD' });
+        return;
+      }
+      sendJson(res, 200, {
+        name: SERVER_NAME,
+        version: SERVER_VERSION,
+        peers: peers.size,
+        channels: activeChannels(),
+      });
       return;
     }
 
@@ -609,6 +663,13 @@ export async function createServer(options = {}) {
 
   log(`listening on http://${displayHost}:${actualPort} (ws: ${WS_PATH})`);
 
+  // Если слушаем на всех интерфейсах — подсказываем LAN-адреса, чтобы можно было
+  // открыть узел с телефона в той же сети.
+  const lanUrls = host === '0.0.0.0' || host === '::' ? lanAddresses(actualPort) : [];
+  for (const lanUrl of lanUrls) {
+    log(`в локальной сети: ${lanUrl}`);
+  }
+
   async function close() {
     clearInterval(heartbeat);
     for (const peer of peers.values()) {
@@ -647,6 +708,7 @@ export async function createServer(options = {}) {
     host,
     url: `http://${displayHost}:${actualPort}`,
     wsUrl: `ws://${displayHost}:${actualPort}${WS_PATH}`,
+    lanUrls,
     close,
   };
 }

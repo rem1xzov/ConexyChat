@@ -838,7 +838,13 @@
 
     var nick = document.createElement('span');
     nick.className = 'msg__nick';
-    nick.textContent = entry.nickname; // textContent — экранирование гарантировано
+    // В личном чате подпись — автор сообщения. Для своего DM entry.nickname
+    // хранит ник СОБЕСЕДНИКА (он нужен заголовку треда), поэтому своё
+    // сообщение подписываем собственным ником. В общем канале — как раньше.
+    var isOwn = entry.self === true || (!!entry.peerId && entry.peerId === state.peerId);
+    nick.textContent = isDm && isOwn
+      ? (state.nickname || entry.nickname)
+      : entry.nickname; // textContent — экранирование гарантировано
     head.appendChild(nick);
 
     var time = document.createElement('time');

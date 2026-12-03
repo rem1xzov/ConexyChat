@@ -6,7 +6,11 @@
     <string name="connect">Подключиться</string>
     <string name="reload">Обновить</string>
     <string name="offline_title">Нет связи с сервером</string>
-    <string name="offline_text">Проверьте адрес сервера и сеть. По умолчанию используется 10.0.2.2:8080 (эмулятор).</string>
+    <string name="offline_text">Проверьте адрес сервера и сеть. По умолчанию используется 10.0.2.2:8080 (эмулятор). На телефоне укажите IP компьютера в локальной сети, например http://192.168.1.10:8080/</string>
     <string name="retry">Повторить</string>
-    <string name="settings">Сервер</string>
+    <string name="settings">Настроить адрес сервера</string>
+    <string name="first_run_title">Укажите адрес сервера</string>
+    <string name="first_run_text">ConexyChat работает через сервер в вашей сети. Введите адрес компьютера, на котором запущен сервер, например http://192.168.1.10:8080/</string>
+    <string name="error_detail">Ошибка: %1$s</string>
+    <string name="http_error_detail">Сервер ответил кодом %1$d</string>
 </resources>

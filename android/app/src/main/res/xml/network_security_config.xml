@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ConexyChat ходит на сервер по http:// внутри локальной сети (192.168.x.x,
+  10.x.x.x, эмулятор 10.0.2.2) — Android 9+ по умолчанию такие запросы блокирует,
+  и WebView показывает пустой чёрный экран.
+
+  ВАЖНО: <domain> в network-security-config не поддерживает IP-диапазоны и
+  маски — только точные хосты. Поэтому перечислять «192.168.0.1, 192.168.1.1…»
+  бессмысленно: адрес конкретного ПК в сети всё равно не совпадёт.
+  Разрешаем cleartext глобально (base-config), а не по списку адресов.
+  Для продакшена с публичным сервером это надо сузить до https.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
