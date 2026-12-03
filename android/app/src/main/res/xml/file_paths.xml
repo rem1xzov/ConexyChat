@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Пути, которые FileProvider отдаёт наружу (системному установщику APK).
+     Скачанные обновления лежат в getExternalFilesDir("updates"). -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <external-files-path
+        name="updates"
+        path="updates/" />
+    <!-- Запасной путь: если внешнее хранилище недоступно, APK качается во внутреннее. -->
+    <files-path
+        name="updates_internal"
+        path="updates/" />
+</paths>

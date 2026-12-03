@@ -51,6 +51,8 @@ public class MainActivity extends AppCompatActivity {
     private EditText serverInput;
     private String serverUrl;
     private SharedPreferences prefs;
+    /** Автообновление APK через GitHub Releases. */
+    private UpdateManager updateManager;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -67,6 +69,7 @@ public class MainActivity extends AppCompatActivity {
         Button connectBtn = findViewById(R.id.connect_btn);
         Button retryBtn = findViewById(R.id.retry_btn);
         Button settingsBtn = findViewById(R.id.settings_btn);
+        Button updateBtn = findViewById(R.id.update_btn);
 
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         serverUrl = prefs.getString(KEY_URL, getString(R.string.server_url));
@@ -142,6 +145,12 @@ public class MainActivity extends AppCompatActivity {
         // Кнопка «Настроить адрес сервера»: показываем форму, не перезагружая WebView.
         settingsBtn.setOnClickListener(v -> showSettings(false));
 
+        // Автообновление: проверка по кнопке — всегда, при старте — не чаще раза в 6 часов.
+        updateManager = new UpdateManager(this);
+        if (updateBtn != null) {
+            updateBtn.setOnClickListener(v -> updateManager.checkManually());
+        }
+
         boolean configured = prefs.getBoolean(KEY_CONFIGURED, false);
         if (!configured) {
             // Первый запуск: адрес по умолчанию (10.0.2.2) на телефоне не работает,
@@ -150,6 +159,14 @@ public class MainActivity extends AppCompatActivity {
             showSettings(true);
         } else {
             load();
+        }
+
+        // Проверку обновлений запускаем после отрисовки UI и не блокируем главный поток:
+        // сама проверка идёт в фоновом потоке UpdateManager.
+        if (webView != null) {
+            webView.post(() -> {
+                if (updateManager != null) updateManager.checkOnStart();
+            });
         }
     }
 
@@ -214,7 +231,19 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        // Возврат из настроек «Установка неизвестных приложений»: если APK уже
+        // скачан и разрешение выдано — сразу запускаем установщик.
+        if (updateManager != null) updateManager.onResume();
+    }
+
+    @Override
     protected void onDestroy() {
+        if (updateManager != null) {
+            updateManager.destroy();
+            updateManager = null;
+        }
         if (webView != null) {
             webView.destroy();
             webView = null;
